@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boxing Matchmaker - HTM 20K</title>
+    <style>
+        :root { --primary: #c1121f; --dark: #003049; --accent: #fdf0d5; --gold: #c6ac8f; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f8f9fa; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: auto; }
+        
+        /* Header Section */
+        .header { background: var(--dark); color: white; padding: 30px; border-radius: 15px; text-align: center; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .htm-info { background: #ae2012; color: white; padding: 8px 20px; border-radius: 5px; font-weight: bold; display: inline-block; margin-top: 10px; }
+        .location-link { margin-top: 15px; font-size: 1.1rem; }
+        .location-link a { color: #94d2bd; text-decoration: none; font-weight: bold; text-decoration: underline; }
+
+        /* Card Styling */
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        h3 { margin-top: 0; color: var(--dark); border-bottom: 2px solid #eee; padding-bottom: 10px; }
+
+        /* Form */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        input, select { padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; outline: none; }
+        .btn { padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-add { background: var(--primary); color: white; width: 100%; }
+        .btn-edit { background: #ee9b00; color: white; font-size: 11px; }
+        .btn-del { background: #ae2012; color: white; font-size: 11px; }
+        .btn-confirm { background: #0a9396; color: white; font-size: 10px; margin-top: 5px; }
+        .btn-cancel { background: #6c757d; color: white; font-size: 10px; margin-top: 5px; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #e9ecef; color: var(--dark); font-size: 13px; }
+        
+        .match-card { border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; border-radius: 8px; background: #fffcf2; }
+        .badge-fixed { background: #008000; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🥊 BOXING & KICKBOXING REGISTRATION</h1>
+        <div class="htm-info">HTM BIAYA: Rp 20.000</div>
+        <div class="location-link">
+            Lokasi: <a href="https://maps.app.goo.gl/pYNXYHf4NboeuT1D7?g_st=aw " target="_blank">Pencet tulisan ini</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Pendaftaran Fighter</h3>
+        <input type="hidden" id="editId" value="">
+        <div class="form-grid">
+            <input type="text" id="nama" placeholder="Nama Fighter">
+            <input type="number" id="berat" placeholder="Berat (kg)">
+            <select id="disiplin">
+                <option value="Boxing">Boxing</option>
+                <option value="Kickboxing">Kickboxing</option>
+            </select>
+        </div>
+        <button class="btn btn-add" id="btnSimpan" onclick="simpanFighter()">Daftarkan Fighter</button>
+    </div>
+
+    <div class="card">
+        <h3>Daftar Fighter</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nama</th>
+                    <th>Kelas Berat</th>
+                    <th>Disiplin</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tabelMaster"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h3>Rekomendasi Match (Max Selisih 3kg)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Fighter</th>
+                    <th>Rekomendasi Lawan & Status</th>
+                </tr>
+            </thead>
+            <tbody id="tabelMatch"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let listFighter = JSON.parse(localStorage.getItem('box_data')) || [];
+    let listMatch = JSON.parse(localStorage.getItem('box_match')) || {};
+
+    function simpanFighter() {
+        const id = document.getElementById('editId').value;
+        const nama = document.getElementById('nama').value;
+        const berat = parseFloat(document.getElementById('berat').value);
+        const disiplin = document.getElementById('disiplin').value;
+
+        if (!nama || !berat) return alert("Mohon isi Nama dan Berat!");
+
+        if (id === "") {
+            listFighter.push({ id: Date.now(), nama, berat, disiplin });
+        } else {
+            const idx = listFighter.findIndex(f => f.id == id);
+            listFighter[idx] = { id: parseInt(id), nama, berat, disiplin };
+            document.getElementById('btnSimpan').innerText = "Daftarkan Fighter";
+            document.getElementById('editId').value = "";
+        }
+
+        saveData();
+        render();
+        document.getElementById('nama').value = '';
+        document.getElementById('berat').value = '';
+    }
+
+    function editFighter(id) {
+        const f = listFighter.find(f => f.id === id);
+        document.getElementById('nama').value = f.nama;
+        document.getElementById('berat').value = f.berat;
+        document.getElementById('disiplin').value = f.disiplin;
+        document.getElementById('editId').value = f.id;
+        document.getElementById('btnSimpan').innerText = "Update Data";
+        window.scrollTo(0,0);
+    }
+
+    function hapusFighter(id) {
+        if(confirm("Hapus pendaftar ini?")) {
+            listFighter = listFighter.filter(f => f.id !== id);
+            saveData();
+            render();
+        }
+    }
+
+    function confirmMatch(idA, idB, status) {
+        const key = [idA, idB].sort().join('-');
+        if (status === 'fix') listMatch[key] = true;
+        else delete listMatch[key];
+        saveData();
+        render();
+    }
+
+    function saveData() {
+        localStorage.setItem('box_data', JSON.stringify(listFighter));
+        localStorage.setItem('box_match', JSON.stringify(listMatch));
+    }
+
+    function render() {
+        const tMaster = document.getElementById('tabelMaster');
+        const tMatch = document.getElementById('tabelMatch');
+        tMaster.innerHTML = '';
+        tMatch.innerHTML = '';
+
+        listFighter.forEach(f => {
+            // Tabel 1: Nama, Kelas Berat, Disiplin
+            tMaster.innerHTML += `
+                <tr>
+                    <td><strong>${f.nama}</strong></td>
+                    <td>${f.berat} kg</td>
+                    <td>${f.disiplin}</td>
+                    <td>
+                        <button class="btn btn-edit" onclick="editFighter(${f.id})">Edit</button>
+                        <button class="btn btn-del" onclick="hapusFighter(${f.id})">Hapus</button>
+                    </td>
+                </tr>
+            `;
+
+            // Tabel 2: Matchmaking
+            let lawanHtml = "";
+            const calonLawan = listFighter.filter(l => 
+                l.id !== f.id && 
+                l.disiplin === f.disiplin && 
+                Math.abs(l.berat - f.berat) <= 3
+            );
+
+            calonLawan.forEach(cl => {
+                const key = [f.id, cl.id].sort().join('-');
+                const isFix = listMatch[key];
+                lawanHtml += `
+                    <div class="match-card">
+                        Lawan: <strong>${cl.nama}</strong> (${cl.berat}kg) 
+                        ${isFix ? '<span class="badge-fixed">MATCH FIXED</span>' : ''}
+                        <br>
+                        <button class="btn btn-confirm" onclick="confirmMatch(${f.id}, ${cl.id}, 'fix')">Confirm</button>
+                        <button class="btn btn-cancel" onclick="confirmMatch(${f.id}, ${cl.id}, 'cancel')">Batal</button>
+                    </div>
+                `;
+            });
+
+            tMatch.innerHTML += `
+                <tr>
+                    <td><strong>${f.nama}</strong><br><small>${f.disiplin} (${f.berat}kg)</small></td>
+                    <td>${lawanHtml || '<span style="color:#999">Mencari lawan...</span>'}</td>
+                </tr>
+            `;
+        });
+    }
+
+    render();
+</script>
+
+</body>
+</html>
